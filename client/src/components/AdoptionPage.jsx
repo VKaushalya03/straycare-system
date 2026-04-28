@@ -708,7 +708,7 @@ export default function AdoptionPage() {
               </h3>
               <p className="text-gray-600 mb-4">
                 When you click "Request to Adopt", an email will instantly be
-                sent to the lister. The lister controls the dog's status and
+                sent to the . The lister controls the dog's status and
                 will manually mark them as "Adopted" once you both agree!
               </p>
             </div>
@@ -725,7 +725,7 @@ export default function AdoptionPage() {
                 <div className="bg-white bg-opacity-20 rounded-full p-2">
                   <Plus className="h-6 w-6" />
                 </div>
-                <h2 className="text-2xl font-bold">List a Dog for Adoption</h2>
+                <h2 className="text-2xl font-bold">Register  a Dog for Adoption</h2>
               </div>
               <button
                 onClick={() => {

@@ -337,18 +337,7 @@ export default function Dashboard() {
             viewport={{ once: true }}
             className="grid grid-cols-1 sm:grid-cols-3 gap-8 mt-16 max-w-3xl mx-auto"
           >
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
-              <div className="text-4xl font-bold text-white mb-2">189+</div>
-              <div className="text-white/80">Dogs Rescued</div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
-              <div className="text-4xl font-bold text-white mb-2">289+</div>
-              <div className="text-white/80">Happy Adoptions</div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
-              <div className="text-4xl font-bold text-white mb-2">247+</div>
-              <div className="text-white/80">Active Volunteers</div>
-            </div>
+        
           </motion.div>
         </motion.div>
       </div>
