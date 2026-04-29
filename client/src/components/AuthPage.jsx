@@ -1,3 +1,30 @@
+/**
+ * ═════════════════════════════════════════════════════════════════════════════
+ * AUTHENTICATION PAGE (AuthPage.jsx)
+ * ═════════════════════════════════════════════════════════════════════════════
+ * 
+ * PURPOSE:
+ * Provides login and registration interface for both individual users and organizations.
+ * Supports email/password authentication and Google OAuth sign-in.
+ * 
+ * KEY FEATURES:
+ * • Login form: Email + password authentication
+ * • Individual signup: Name, email, phone, city, password
+ * • Organization signup: Organization details, services, hours, contact info
+ * • Google OAuth: One-click sign-in with Google account
+ * • Form validation: Client-side checks before submission
+ * • Error handling: User-friendly error messages
+ *
+ * 
+ * API INTEGRATION:
+ * • POST /api/auth/login: Login with email/password
+ * • POST /api/auth/register: Register individual or organization
+ * • POST /api/auth/google: Google OAuth authentication
+ * • POST /api/auth/forgot-password: Password recovery
+ * 
+ * ═════════════════════════════════════════════════════════════════════════════
+ */
+
 import { useState } from "react";
 import {
   Mail,
@@ -16,20 +43,38 @@ import {
 } from "lucide-react";
 import { useGoogleLogin } from "@react-oauth/google";
 
+/**
+ * AuthPage Component
+ * 
+ * @param {Function} onLogin - Callback fired when user successfully logs in
+ * 
+ * PROPS EXPLAINED:
+ * • onLogin: Called with user data after successful authentication
+ *           Allows parent component to update app state with logged-in user
+ */
 export default function AuthPage({ onLogin }) {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [accountType, setAccountType] = useState("user");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
 
-  // UI States
+  // ─────────────────────────────────────────────────────────────────────────
+  // UI STATES: Loading indicators and error messages
+  // ─────────────────────────────────────────────────────────────────────────
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
+  // ─────────────────────────────────────────────────────────────────────────
+  // LOGIN FORM STATE: Email and password for existing users
+  // ─────────────────────────────────────────────────────────────────────────
   // Login form state
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
 
+  // ─────────────────────────────────────────────────────────────────────────
+  // INDIVIDUAL SIGNUP STATE: Personal information for regular user registration
+  // Fields: name, email, phone, city, password
+  // ─────────────────────────────────────────────────────────────────────────
   // User Signup form state
   const [signupName, setSignupName] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
@@ -39,6 +84,10 @@ export default function AuthPage({ onLogin }) {
   const [signupConfirmPassword, setSignupConfirmPassword] = useState("");
   const [agreeToTerms, setAgreeToTerms] = useState(false);
 
+  // ─────────────────────────────────────────────────────────────────────────
+  // ORGANIZATION SIGNUP STATE: Organization details for welfare organizations
+  // Fields: org name, address, phone, email, services, hours, other details
+  // ─────────────────────────────────────────────────────────────────────────
   // Organization Signup form state
   const [orgName, setOrgName] = useState("");
   const [orgAddress, setOrgAddress] = useState("");
@@ -51,9 +100,54 @@ export default function AuthPage({ onLogin }) {
   const [orgConfirmPassword, setOrgConfirmPassword] = useState("");
   const [orgAgreeToTerms, setOrgAgreeToTerms] = useState(false);
 
+  // ─────────────────────────────────────────────────────────────────────────
+  // FORGOT PASSWORD STATE: Email for password recovery
+  // ─────────────────────────────────────────────────────────────────────────
   // Forgot Password state
   const [forgotEmail, setForgotEmail] = useState("");
 
+  /**
+   * ═══════════════════════════════════════════════════════════════════════════
+   * API CALL: LOGIN WITH EMAIL/PASSWORD
+   * ═══════════════════════════════════════════════════════════════════════════
+   * 
+   * ENDPOINT: POST /api/auth/login
+   * BACKEND FILE: server/controllers/authController.js
+   * 
+   * REQUEST BODY:
+   * {
+   *   "email": "user@example.com",
+   *   "password": "user_password"
+   * }
+   * 
+   * PROCESS:
+   * 1. Collect email and password from form
+   * 2. POST to backend /api/auth/login
+   * 3. Backend validates credentials against MongoDB User collection
+   * 4. Backend uses bcryptjs to verify password
+   * 5. If valid: Generate JWT token (7-day expiration) and return user object
+   * 6. If invalid: Return error message
+   * 
+   * SUCCESS RESPONSE:
+   * {
+   *   "token": "eyJhbGc...",  // JWT token
+   *   "user": {
+   *     "id": "507f...",
+   *     "email": "user@example.com",
+   *     "name": "John Doe",
+   *     "role": "individual"
+   *   }
+   * }
+   * 
+   * STORAGE:
+   * • Token stored in localStorage["token"] for subsequent API requests
+   * • User data stored in localStorage["user"] for UI display
+   * 
+   * ERROR HANDLING:
+   * • Invalid email: "User not found"
+   * • Wrong password: "Invalid password"
+   * • Server error: "Failed to connect to the server"
+   */
   // --- API CALL: LOGIN ---
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -84,6 +178,45 @@ export default function AuthPage({ onLogin }) {
     }
   };
 
+  /**
+   * ═══════════════════════════════════════════════════════════════════════════
+   * API CALL: GOOGLE OAUTH SIGN-IN
+   * ═══════════════════════════════════════════════════════════════════════════
+   * 
+   * FLOW:
+   * 1. User clicks "Sign in with Google" button
+   * 2. Google OAuth library opens Google login popup
+   * 3. User authenticates with their Google account
+   * 4. Google returns access token and user info to frontend
+   * 5. Frontend calls Google API (googleapis.com/oauth2/v3/userinfo)
+   *    to fetch user profile (email, name, googleId)
+   * 6. Frontend sends user data to backend for registration/login
+   * 
+   * ENDPOINT: POST /api/auth/google
+   * BACKEND FILE: server/controllers/authController.js
+   * 
+   * REQUEST BODY:
+   * {
+   *   "email": "user@gmail.com",
+   *   "name": "John Doe",
+   *   "googleId": "118456789012345678901"
+   * }
+   * 
+   * BACKEND LOGIC:
+   * • Check if user exists by email
+   * • If not: Create new user with role="individual"
+   * • If exists: Check if googleId matches (prevents account takeover)
+   * • Generate JWT token and return
+   * 
+   * ADVANTAGES:
+   * • No password management needed
+   * • Faster onboarding
+   * • Uses existing Google account for authentication
+   * 
+   * ERROR HANDLING:
+   * • "Google Sign-In was cancelled or failed" - User cancelled login
+   * • "Google Sign-In failed" - Technical issue with Google API
+   */
   // --- API CALL: GOOGLE SIGN-IN ---
   const loginWithGoogle = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
@@ -129,6 +262,55 @@ export default function AuthPage({ onLogin }) {
     },
   });
 
+  /**
+   * ═══════════════════════════════════════════════════════════════════════════
+   * API CALL: INDIVIDUAL USER SIGNUP
+   * ═══════════════════════════════════════════════════════════════════════════
+   * 
+   * ENDPOINT: POST /api/auth/register
+   * BACKEND FILE: server/controllers/authController.js
+   * 
+   * REQUEST BODY:
+   * {
+   *   "role": "individual",
+   *   "name": "John Doe",
+   *   "email": "john@example.com",
+   *   "password": "securePassword123",
+   *   "city": "Colombo",
+   *   "phone": "+94771234567"
+   * }
+   * 
+   * VALIDATION (CLIENT-SIDE):
+   * • Password confirmation must match
+   * • Terms and conditions must be agreed to
+   * • All fields required except phone
+   * 
+   * BACKEND PROCESS:
+   * 1. Check if email already exists (duplicate prevention)
+   * 2. Hash password using bcryptjs (10 salt rounds for security)
+   * 3. Create new User document in MongoDB
+   * 4. Initialize empty achievements array
+   * 5. Generate JWT token (7-day expiration)
+   * 6. Return token and user data
+   * 
+   * RESPONSE:
+   * {
+   *   "token": "eyJhbGc...",
+   *   "user": {
+   *     "id": "507f...",
+   *     "name": "John Doe",
+   *     "email": "john@example.com",
+   *     "city": "Colombo",
+   *     "phone": "+94771234567",
+   *     "role": "individual"
+   *   }
+   * }
+   * 
+   * ERROR MESSAGES:
+   * • "Email already registered" - Duplicate email
+   * • "Passwords do not match" - Password mismatch
+   * • "Please agree to the terms and conditions" - Not agreed
+   */
   // --- API CALL: INDIVIDUAL SIGNUP ---
   const handleSignupSubmit = async (e) => {
     e.preventDefault();
@@ -171,6 +353,51 @@ export default function AuthPage({ onLogin }) {
     }
   };
 
+  /**
+   * ═══════════════════════════════════════════════════════════════════════════
+   * API CALL: ORGANIZATION SIGNUP
+   * ═══════════════════════════════════════════════════════════════════════════
+   * 
+   * ENDPOINT: POST /api/auth/register
+   * BACKEND FILE: server/controllers/authController.js
+   * 
+   * REQUEST BODY:
+   * {
+   *   "role": "organization",
+   *   "organizationName": "Stray Care Foundation",
+   *   "email": "org@example.com",
+   *   "password": "securePassword123",
+   *   "location": "123 Main St, Colombo",
+   *   "contactDetails": "+94771234567",
+   *   "servicesOffered": "Rescue, shelter, medical care",
+   *   "openingHours": "Mon-Fri 9AM-5PM",
+   *   "otherDetails": "Additional info..."
+   * }
+   * 
+   * VALIDATION (CLIENT-SIDE):
+   * • Password confirmation must match
+   * • Terms and conditions must be agreed to
+   * • All required fields must be filled
+   * 
+   * BACKEND PROCESS:
+   * 1. Check for duplicate organization email
+   * 2. Hash password using bcryptjs
+   * 3. Create User document with role="organization"
+   * 4. Store organization details in User schema
+   * 5. Generate JWT token
+   * 6. Return token and organization data
+   * 
+   * ROLE-SPECIFIC FEATURES:
+   * • Organization users can list dogs for adoption
+   * • Can report stray dogs on behalf of organization
+   * • Appear in resource discovery hub
+   * • Can manage their organization profile
+   * 
+   * ERROR MESSAGES:
+   * • "Email already registered" - Organization with this email exists
+   * • "Passwords do not match" - Password mismatch
+   * • "Please agree to the terms and conditions" - Terms not agreed
+   */
   // --- API CALL: ORGANIZATION SIGNUP ---
   const handleOrgSignupSubmit = async (e) => {
     e.preventDefault();
@@ -216,6 +443,11 @@ export default function AuthPage({ onLogin }) {
     }
   };
 
+  /**
+   * Handle forgot password form submission
+   * NOTE: Currently shows alert - would need backend email service for production
+   * TODO: Integrate with backend email service to send password reset links
+   */
   const handleForgotPasswordSubmit = (e) => {
     e.preventDefault();
     alert(`Password reset link sent to ${forgotEmail}`);
@@ -223,6 +455,22 @@ export default function AuthPage({ onLogin }) {
     setForgotEmail("");
   };
 
+  /**
+   * ═══════════════════════════════════════════════════════════════════════════
+   * ERROR BANNER COMPONENT
+   * ═══════════════════════════════════════════════════════════════════════════
+   * 
+   * DISPLAYS: Any error messages from API calls
+   * STYLING: Red alert banner with icon and error text
+   * AUTO-DISMISS: No automatic dismissal - user must proceed to clear error
+   * 
+   * EXAMPLES:
+   * • "User not found" - Invalid email during login
+   * • "Invalid password" - Wrong password
+   * • "Email already registered" - Duplicate email on signup
+   * • "Passwords do not match" - Password mismatch
+   * • "Failed to connect to the server" - Network error
+   */
   // Error Banner Component
   const ErrorBanner = () => {
     if (!errorMsg) return null;

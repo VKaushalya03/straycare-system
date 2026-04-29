@@ -1,3 +1,9 @@
+/**
+
+ * WELCOME LANDING PAGE COMPONENT (WelcomeLandingPage.jsx)
+ *
+ */
+
 // eslint-disable-next-line no-unused-vars
 import { motion } from "motion/react";
 import {
@@ -13,10 +19,25 @@ import {
   MapPin,
 } from "lucide-react";
 
+/**
+ * WelcomeLandingPage Component
+ * 
+ * @param {Object} props - Component props
+ * @param {Function} props.onGetStarted - Callback invoked when user clicks "Get Started"
+ * 
+ * RENDERS:
+ * • Hero section with welcome message
+ * • Platform benefits/statistics
+ * • How-it-works workflow steps
+ * • Feature highlights
+ * • Final call-to-action
+ */
 export default function WelcomeLandingPage({ onGetStarted }) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50">
-      {/* Hero Section */}
+      {/*
+          
+          ───────────────────────────────────────────────────────────────*/}
       <div className="relative min-h-screen flex items-center justify-center overflow-hidden">
         {/* Background Image */}
         <div
@@ -28,7 +49,7 @@ export default function WelcomeLandingPage({ onGetStarted }) {
           <div className="absolute inset-0 bg-gradient-to-r from-orange-900/85 via-amber-900/75 to-orange-900/85"></div>
         </div>
 
-        {/* Floating Elements */}
+        {/* Floating Elements - Animated Background Decorations */}
         <motion.div
           className="absolute top-20 right-20 w-32 h-32 bg-orange-400/20 rounded-full blur-3xl"
           animate={{
@@ -60,7 +81,10 @@ export default function WelcomeLandingPage({ onGetStarted }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
           >
-            {/* Welcome Badge */}
+            {/* ─────────────────────────────────────────────────────────────
+                WELCOME BADGE
+    
+                ───────────────────────────────────────────────────────────*/}
             <motion.div
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -73,7 +97,12 @@ export default function WelcomeLandingPage({ onGetStarted }) {
               </span>
             </motion.div>
 
-            {/* Main Heading */}
+            {/* ─────────────────────────────────────────────────────────────
+                MAIN HEADING
+                
+                PURPOSE: Primary value proposition
+            
+                ───────────────────────────────────────────────────────────*/}
             <motion.h1
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -89,7 +118,9 @@ export default function WelcomeLandingPage({ onGetStarted }) {
               </span>
             </motion.h1>
 
-            {/* Subtitle */}
+            {/* ─────────────────────────────────────────────────────────────
+               
+                ───────────────────────────────────────────────────────────*/}
             <motion.p
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -100,7 +131,9 @@ export default function WelcomeLandingPage({ onGetStarted }) {
               rescue, heal, and rehome dogs in need across the island.
             </motion.p>
 
-            {/* CTA Buttons */}
+            {/* ─────────────────────────────────────────────────────────────
+               
+                ───────────────────────────────────────────────────────────*/}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -124,7 +157,10 @@ export default function WelcomeLandingPage({ onGetStarted }) {
           </motion.div>
         </div>
 
-        {/* Scroll Indicator */}
+        {/* ─────────────────────────────────────────────────────────────
+            SCROLL INDICATOR
+          
+            ───────────────────────────────────────────────────────────*/}
         <motion.div
           animate={{
             y: [0, 10, 0],
@@ -145,7 +181,10 @@ export default function WelcomeLandingPage({ onGetStarted }) {
         </motion.div>
       </div>
 
-      {/* Statistics Section */}
+      {/* ─────────────────────────────────────────────────────────────
+          STATISTICS SECTION
+          
+          ───────────────────────────────────────────────────────────*/}
       <div className="py-20 px-4 bg-white">
         <div className="max-w-7xl mx-auto">
           <motion.div

@@ -1,3 +1,41 @@
+/**
+ * ═════════════════════════════════════════════════════════════════════════════
+ * REPORTING PAGE COMPONENT (ReportingPage.jsx)
+ * ═════════════════════════════════════════════════════════════════════════════
+ * 
+ * PURPOSE:
+ * Multi-step stray dog reporting system where users can report stray dogs
+ * they've encountered by providing location, photos, condition details, and
+ * contact information for follow-up rescue operations.
+ * 
+ * KEY FEATURES:
+ * 1. GOOGLE MAPS INTEGRATION
+ *    
+ * 2. MULTI-STEP FORM WIZARD
+ *  
+ * 3. PHOTO UPLOAD
+ *   
+ * 
+ * 4. HEALTH ASSESSMENT
+
+ * 5. REPORT TRACKING
+ *  
+ * 
+ * 6. REPORTER INFORMATION
+ *   
+ * 
+ * API ENDPOINTS:
+ * GET    /api/reports                  - Fetch all reports
+ * POST   /api/reports/create           - Submit new report
+ * GET    /api/reports/:id              - Get report details
+ * PATCH  /api/reports/:id              - Update report status
+ * DELETE /api/reports/:id              - Delete report
+ * 
+ * MAPS & LOCATIONS:
+ 
+ * ═════════════════════════════════════════════════════════════════════════════
+ */
+
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   Camera,
@@ -40,6 +78,10 @@ const mapContainerStyle = {
 
 const sriLankaCenter = { lat: 7.8731, lng: 80.7718 }; // Center of Sri Lanka
 
+/**
+ * ReportingPage Component
+ * Multi-step form for reporting stray dogs with map-based location selection
+ */
 export default function ReportingPage() {
   // Load Google Maps
   const { isLoaded, loadError } = useJsApiLoader({
