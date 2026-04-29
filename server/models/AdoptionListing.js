@@ -1,21 +1,11 @@
 /**
- * ═══════════════════════════════════════════════════════════════════════════════
+ * 
  * ADOPTION LISTING MODEL
- * ═══════════════════════════════════════════════════════════════════════════════
+ 
  * 
- * This model represents a dog listed for adoption
+ * This model represents a dog registered  for adoption
  * 
- * A listing allows users to:
- * - Share a rescue dog they want to find a home for
- * - Upload photos/videos of the dog
- * - Receive adoption requests from interested parties
- * - Track the adoption process
- * 
- * Key Differences from Reports:
- * - Report: "I found a stray dog at this location"
- * - Listing: "I have a dog I want to get adopted"
- * 
- * A listing can optionally be linked to a report (same dog from report -> adoption listing)
+
  * 
  * Adoption Status Lifecycle:
  * 1. "Available": Open for adoption requests
