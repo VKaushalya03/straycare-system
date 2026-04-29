@@ -40,9 +40,7 @@ const POINTS = {
  * 4. Community Watchdog (10+ reports)
  * 5. Temporary Guardian (1+ temporary shelter)
  * 6. Welfare Connector (1+ welfare organization contact)
- * 7. Health Champion (500+ health check points from disease detection)
- * 
- *
+
  */
 /**
  * Dynamically computes achievements for a user based on their actions
@@ -158,18 +156,6 @@ function computeAchievements(reports, adoptedDogs, user) {
     });
   }
 
-  // HEALTH CHAMPION ACHIEVEMENT
-  // Health Champion: User has used disease detection feature 10+ times (500+ points)
-  if (user.pointsBreakdown?.healthChecks >= 500) {
-    earned.push({
-      id: "health_champion",
-      title: "Health Champion",
-      description: "Used disease detection 10+ times",
-      points: 400,
-      date: user.updatedAt,
-      category: "health",
-    });
-  }
 
   // Sort achievements by date (most recent first)
   return earned.sort((a, b) => new Date(b.date) - new Date(a.date));

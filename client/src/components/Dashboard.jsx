@@ -1,6 +1,12 @@
-import { Link } from "react-router-dom"; // Fixed: Changed to react-router-dom
+/**
+ * ═════════════════════════════════════════════════════════════════════════════
+ * DASHBOARD COMPONENT (Dashboard.jsx)
+ *
+ */
+
+import { Link } from "react-router-dom";
 // eslint-disable-next-line no-unused-vars
-import { motion } from "motion/react"; // Fixed: Added comment to prevent ESLint false alarm
+import { motion } from "motion/react";
 import {
   AlertCircle,
   Stethoscope,
@@ -12,8 +18,15 @@ import {
   ChevronRight,
 } from "lucide-react";
 
+/**
+ * Dashboard Component
+ * Main landing page with feature overview
+ * No props required - displays same for all users
+ */
 export default function Dashboard() {
-  // Fixed: Renamed to Dashboard and exported as default
+  /**
+  
+   */
   const features = [
     {
       title: "Report a Stray Dog",
@@ -192,6 +205,12 @@ export default function Dashboard() {
       </div>
 
       {/* Features Section */}
+      {/* ─────────────────────────────────────────────────────────────
+          FEATURES CARDS GRID
+          Displays all 4 main features from the features array.
+          
+          
+          ───────────────────────────────────────────────────────────*/}
       <div id="features" className="py-20 px-4">
         <div className="max-w-7xl mx-auto">
           {/* Section Header */}
@@ -215,6 +234,9 @@ export default function Dashboard() {
           </motion.div>
 
           {/* Feature Cards */}
+          {/* ─────────────────────────────────────────────────────────────
+           
+              ───────────────────────────────────────────────────────────*/}
           <div className="space-y-12">
             {features.map((feature, index) => {
               const Icon = feature.icon;
@@ -231,7 +253,9 @@ export default function Dashboard() {
                     isEven ? "lg:flex-row" : "lg:flex-row-reverse"
                   } items-center gap-0 bg-white rounded-3xl shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-300 group`}
                 >
-                  {/* Image Side */}
+                  {/* ─────────────────────────────────────────────────────────────
+                     
+                      ───────────────────────────────────────────────────────────*/}
                   <div className="lg:w-1/2 h-80 lg:h-96 w-full relative overflow-hidden">
                     <img
                       src={feature.image}
@@ -243,7 +267,7 @@ export default function Dashboard() {
                     ></div>
                   </div>
 
-                  {/* Content Side */}
+              
                   <div className="lg:w-1/2 p-8 lg:p-12">
                     <div
                       className={`inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br ${feature.iconBg} mb-6 shadow-lg`}
@@ -304,6 +328,7 @@ export default function Dashboard() {
             <Heart className="h-10 w-10 text-white fill-white" />
           </motion.div>
 
+     
           <h2 className="text-5xl lg:text-6xl font-bold mb-6 text-white">
             Ready to Make a Real Difference?
           </h2>

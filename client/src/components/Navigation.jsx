@@ -1,3 +1,14 @@
+/**
+ * ═════════════════════════════════════════════════════════════════════════════
+ * NAVIGATION COMPONENT (Navigation.jsx)
+ * ═════════════════════════════════════════════════════════════════════════════
+ * 
+ * PURPOSE:
+ * Top navigation bar that displays throughout the application.
+ * Shows authenticated user info and navigation links based on account type.
+ 
+ */
+
 import { Link, useLocation } from "react-router-dom";
 import {
   Heart,
@@ -14,6 +25,14 @@ import { useState } from "react";
 // Import the UserProfile component
 import { UserProfile } from "./Userprofile";
 
+/**
+ * Navigation Component
+ * 
+ * @param {boolean} isAuthenticated - Whether user is logged in
+ * @param {string} userEmail - Current user's email address
+ * @param {Function} onLogout - Callback when user clicks logout
+ * @param {string} accountType - User account type: "individual" or "organization"
+ */
 export default function Navigation({
   isAuthenticated,
   userEmail,

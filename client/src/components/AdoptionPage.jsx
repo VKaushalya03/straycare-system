@@ -1,3 +1,92 @@
+/**
+ * ═════════════════════════════════════════════════════════════════════════════
+ * ADOPTION PAGE COMPONENT (AdoptionPage.jsx)
+ * ═════════════════════════════════════════════════════════════════════════════
+ * 
+ * PURPOSE:
+ * Main adoption platform interface where users can:
+ * 1. BROWSE available dogs for adoption
+ * 2. FILTER by breed, age, location, status
+ * 3. REQUEST adoption for a dog
+ * 4. CONFIRM adoption requests via email
+ * 5. LIST their own dogs for adoption (organizations)
+ * 
+ * KEY FEATURES:
+ * 1. DOG LISTINGS
+ *    - Display all adoptable dogs in grid/list format
+ *    - Each card shows: photo, name, breed, age, location, status
+ *    - Click to view full details modal
+ * 
+ * 2. SEARCH & FILTER
+ *    - Search by dog name
+ *    - Filter by: breed, age range, location (Sri Lankan cities), status
+ *    - Real-time filtering (useMemo optimization)
+ *    - Filter pills with clear all option
+ * 
+ * 3. ADOPTION REQUEST WORKFLOW
+ *    - User selects dog → Modal with adoption form
+ *    - Requires: requester name, email, contact
+ *    - Prevents users from adopting their own listed dogs
+ *    - Email confirmation to requester
+ *    - Confirmation email from organization
+ * 
+ * 4. LIST A DOG (Organizations)
+ *    - Modal form to add new adoptable dog
+ *    - Upload photos (multiple)
+ *    - Fill: name, breed, age, gender, location, description
+ *    - Lister contact info (name, email, phone)
+ *    - Creates listing linked to user account
+ * 
+ * 5. STATISTICS DASHBOARD
+ *    - Total dogs in system
+ *    - Available for adoption
+ *    - Successfully adopted
+ *    - Pending adoption requests
+ * 
+ * STATE MANAGEMENT:
+ * • dogs: Array of all dog listings from backend
+ * • counts: Statistics object {totalDogs, availableDogs, successfullyAdopted, pendingRequests}
+ * • Search/Filter states: searchQuery, selectedBreed, selectedAge, selectedLocation, selectedStatus
+ * • Modal states: showListDogModal, showDetailModal, showRequestConfirmation, showConfirmationEmail
+ * • Form states: Dog details, photo uploads, requester details, lister details
+ * 
+ * API ENDPOINTS:
+ * GET    /api/adoption                      - Fetch all dog listings
+ * GET    /api/adoption/counts               - Fetch adoption statistics
+ * POST   /api/adoption/create               - Create new dog listing
+ * POST   /api/adoption/request              - Submit adoption request
+ * PATCH  /api/adoption/confirm/:id          - Confirm adoption request
+ * DELETE /api/adoption/:id                  - Delete dog listing
+ * 
+ * FILTERING LOGIC:
+ * • Breed filter: "All" vs specific breed match
+ * • Age filter: Age ranges (puppy/young/adult/senior)
+ * • Location filter: Sri Lankan cities list
+ * • Status filter: Available, Adopted, Pending
+ * • Search: Case-insensitive name matching
+ * • Combined: All filters applied with AND logic (useMemo)
+ * 
+ * ADOPTION REQUEST WORKFLOW:
+ * 1. User clicks "Adopt" on dog card
+ * 2. Modal shows dog details + adoption form
+ * 3. User fills requester info (name, email, contact)
+ * 4. System prevents self-adoption (checks if requester owns dog listing)
+ * 5. Submit request → API creates adoption_request record
+ * 6. Email sent to requester confirming request
+ * 7. Organization receives notification
+ * 8. Organization can confirm/reject request
+ * 9. Status changes to "Adopted" when confirmed
+ * 
+ * STYLING:
+ * • Tailwind CSS with consistent orange/amber theme
+ * • Responsive grid: 1-2 columns mobile, 3-4 desktop
+ * • Modal overlays with backdrop blur
+ * • Loading spinners and error messages
+ * • Hover effects on cards and buttons
+ * 
+ * ═════════════════════════════════════════════════════════════════════════════
+ */
+
 import { useState, useMemo, useEffect } from "react";
 import {
   Heart,
@@ -20,8 +109,31 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+/**
+ * AdoptionPage Component
+ * Main interface for dog adoption workflow
+ * Displays listings, handles searches, adoption requests, and dog listings
+ */
 export default function AdoptionPage() {
+  /**
+   * ═════════════════════════════════════════════════════════════════
+   * STATE MANAGEMENT
+   * ═════════════════════════════════════════════════════════════════
+   */
+  
+  // Current logged-in user (from localStorage)
+  // Used to prevent users from adopting their own listed dogs
   const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+  
+  /**
+   * PRIMARY DATA STATE
+   * • dogs: Array of all dog listings fetched from backend
+   * • counts: Statistics object with adoption platform metrics
+   *   - totalDogs: Total dogs in system
+   *   - availableDogs: Dogs currently available for adoption
+   *   - successfullyAdopted: Dogs already adopted
+   *   - pendingRequests: Adoption requests awaiting organization response
+   */
   const [dogs, setDogs] = useState([]);
   const [counts, setCounts] = useState({
     totalDogs: 0,
@@ -30,33 +142,79 @@ export default function AdoptionPage() {
     pendingRequests: 0,
   });
 
+  // Loading and error states
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  // Filters
+  /**
+   * FILTER STATES
+   * Used for real-time filtering of dog listings
+   * • searchQuery: Text search for dog name (case-insensitive)
+   * • selectedBreed: Filter by dog breed ("All" for no filter)
+   * • selectedAge: Filter by age range ("All" for no filter)
+   * • selectedLocation: Filter by Sri Lankan city ("All" for no filter)
+   * • selectedStatus: Filter by adoption status (Available/Adopted/Pending)
+   */
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBreed, setSelectedBreed] = useState("All");
   const [selectedAge, setSelectedAge] = useState("All");
   const [selectedLocation, setSelectedLocation] = useState("All");
   const [selectedStatus, setSelectedStatus] = useState("All");
 
-  // Modals
+  /**
+   * MODAL CONTROL STATES
+   * • showListDogModal: Toggle form to create new dog listing
+   * • showDetailModal: Toggle dog detail view modal
+   * • selectedDog: Currently selected dog (null when modal closed)
+   */
   const [showListDogModal, setShowListDogModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedDog, setSelectedDog] = useState(null);
 
-  // Requests
+  /**
+   * ADOPTION REQUEST STATES
+   * • showRequestConfirmation: Show confirmation before submitting adoption request
+   * • requestedDogId: ID of dog being adopted (to prevent multiple requests)
+   * • showConfirmationEmail: Show email confirmation after request submitted
+   * • confirmedDog: Dog that was just adopted (for confirmation display)
+   */
   const [showRequestConfirmation, setShowRequestConfirmation] = useState(false);
   const [requestedDogId, setRequestedDogId] = useState(null);
   const [showConfirmationEmail, setShowConfirmationEmail] = useState(false);
   const [confirmedDog, setConfirmedDog] = useState(null);
 
-  // Requester details for adoption request
+  /**
+   * ADOPTION REQUESTER DETAILS
+   * Information provided by user wanting to adopt:
+   * • requesterName: Full name of adoption requester
+   * • requesterEmail: Email for adoption confirmation
+   * • requesterContact: Phone number for organization to contact
+   */
   const [requesterName, setRequesterName] = useState("");
   const [requesterEmail, setRequesterEmail] = useState("");
   const [requesterContact, setRequesterContact] = useState("");
 
-  // Form state for listing a dog
+  /**
+   * DOG LISTING FORM STATES
+   * Used when organizations create new adoptable dog listings:
+   * 
+   * PHOTOS:
+   * • dogPhotos: Array of File objects from upload
+   * • photoPreviews: Data URLs for preview display
+   * 
+   * DOG DETAILS:
+   * • dogName: Name of dog
+   * • dogBreed: Breed from commonBreeds list
+   * • dogAge: Age in years/months
+   * • dogGender: "Male" or "Female"
+   * • dogLocation: City from sriLankanCities list
+   * • dogDescription: Long text description (behavior, health, etc)
+   * 
+   * LISTER DETAILS:
+   * • listerName: Organization/person name
+   * • listerEmail: Contact email
+   * • listerPhone: Contact phone
+   */
   const [dogPhotos, setDogPhotos] = useState([]);
   const [photoPreviews, setPhotoPreviews] = useState([]);
   const [dogName, setDogName] = useState("");
@@ -69,6 +227,17 @@ export default function AdoptionPage() {
   const [listerEmail, setListerEmail] = useState("");
   const [listerPhone, setListerPhone] = useState("");
 
+  /**
+   * CONFIGURATION DATA
+   * Static arrays used for filter options and form dropdowns
+   */
+  
+  /**
+   * SRI LANKAN CITIES
+   * Used for location filtering and listing creation
+   * Covers all major cities across the island
+   * Users filter dogs by these cities
+   */
   const sriLankanCities = [
     "Colombo",
     "Kandy",
@@ -92,6 +261,12 @@ export default function AdoptionPage() {
     "Hambantota",
   ];
 
+  /**
+   * COMMON DOG BREEDS
+   * Predefined list for breed filter and listing form
+   * Includes popular breeds and "Mixed Breed" option
+   * Users filter/search by these breeds
+   */
   const commonBreeds = [
     "Mixed Breed",
     "Golden Retriever",
@@ -106,6 +281,32 @@ export default function AdoptionPage() {
     "Other",
   ];
 
+  /**
+   * ═════════════════════════════════════════════════════════════════
+   * API FETCH FUNCTION
+   * ═════════════════════════════════════════════════════════════════
+   * 
+   * PURPOSE:
+   * Fetch all adoption listings and statistics from backend
+   * Called on component mount and after listing/request submission
+   * 
+   * ENDPOINTS:
+   * • GET /api/adoption → All dog listings
+   * • GET /api/adoption/counts → Platform statistics
+   * 
+   * PARALLEL FETCHING:
+   * Uses Promise.all to fetch both endpoints simultaneously
+   * More efficient than sequential requests
+   * 
+   * RESPONSE HANDLING:
+   * • If listings fetch succeeds: Update dogs array
+   * • If counts fetch succeeds: Update counts object
+   * • Errors logged but don't block UI (graceful degradation)
+   * 
+   * ERROR HANDLING:
+   * Network errors logged to console
+   * User not blocked from UI (data just doesn't load)
+   */
   // --- 1. FETCH DATA FROM BACKEND ---
   const fetchAdoptionData = async () => {
     try {
