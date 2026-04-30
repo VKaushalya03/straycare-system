@@ -93,6 +93,9 @@ export default function ReportingPage() {
   const mapRef = useRef(null);
   const [autocomplete, setAutocomplete] = useState(null);
 
+  const [timeFilter, setTimeFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+
   // UI States
   const [step, setStep] = useState("map");
   const [isLoading, setIsLoading] = useState(false);
@@ -413,6 +416,42 @@ export default function ReportingPage() {
     }
   };
 
+  const getFilteredReports = () => {
+    let filtered = [...reports];
+
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    if (timeFilter === "recent") {
+      filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      filtered = filtered.slice(0, 1);
+    } else if (timeFilter === "today") {
+      filtered = filtered.filter((r) => new Date(r.createdAt) >= today);
+    } else if (timeFilter === "week") {
+      filtered = filtered.filter((r) => new Date(r.createdAt) >= weekAgo);
+    } else if (timeFilter === "month") {
+      filtered = filtered.filter((r) => new Date(r.createdAt) >= monthAgo);
+    }
+
+    if (statusFilter !== "all") {
+      const statusMap = {
+        adopt: "Permanently Adopted",
+        temporary: "Temporarily Adopted",
+        contact: "Contacted Welfare Organizations",
+        none: "Urgent Help Needed",
+      };
+      filtered = filtered.filter(
+        (r) => r.actionStatus === statusMap[statusFilter],
+      );
+    }
+
+    return filtered;
+  };
+
+  const filteredReports = getFilteredReports();
+
   if (loadError)
     return (
       <div className="p-8 text-center text-red-500">
@@ -421,7 +460,7 @@ export default function ReportingPage() {
     );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-amber-50 py-12 px-4">
+    <div className="min-h-screen bg-linear-to-br from-orange-50 to-amber-50 py-12 px-4">
       <div className="max-w-7xl mx-auto">
         {errorMsg && (
           <div className="mb-6 p-4 bg-red-50 border-l-4 border-red-500 rounded-r-lg flex items-center max-w-4xl mx-auto">
@@ -445,7 +484,7 @@ export default function ReportingPage() {
         </div>
 
         {/* Statistics Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-10 max-w-6xl mx-auto">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-6 max-w-6xl mx-auto">
           <div className="bg-white rounded-xl shadow-md p-5 border-t-4 border-orange-500 transition-transform hover:-translate-y-1">
             <div className="text-4xl font-bold text-gray-800 text-center mb-1">
               {summary.total}
@@ -454,38 +493,172 @@ export default function ReportingPage() {
               Total Reports
             </div>
           </div>
-          <div className="bg-white rounded-xl shadow-md p-5 border-t-4 border-green-500 transition-transform hover:-translate-y-1">
+          <div
+            className={`bg-white rounded-xl shadow-md p-5 border-t-4 border-green-500 transition-transform hover:-translate-y-1 cursor-pointer ${statusFilter === "adopt" ? "ring-2 ring-green-400" : ""}`}
+            onClick={() =>
+              setStatusFilter(statusFilter === "adopt" ? "all" : "adopt")
+            }
+          >
             <div className="text-4xl font-bold text-gray-800 text-center mb-1">
               {summary.green}
             </div>
             <div className="text-gray-500 text-sm text-center font-medium">
               Permanently Adopted
             </div>
+            {statusFilter === "adopt" && (
+              <div className="text-xs text-green-600 text-center font-bold mt-1">
+                Filtered
+              </div>
+            )}
           </div>
-          <div className="bg-white rounded-xl shadow-md p-5 border-t-4 border-yellow-500 transition-transform hover:-translate-y-1">
+          <div
+            className={`bg-white rounded-xl shadow-md p-5 border-t-4 border-yellow-500 transition-transform hover:-translate-y-1 cursor-pointer ${statusFilter === "temporary" ? "ring-2 ring-yellow-400" : ""}`}
+            onClick={() =>
+              setStatusFilter(
+                statusFilter === "temporary" ? "all" : "temporary",
+              )
+            }
+          >
             <div className="text-4xl font-bold text-gray-800 text-center mb-1">
               {summary.yellow}
             </div>
             <div className="text-gray-500 text-sm text-center font-medium">
               Temporarily Adopted
             </div>
+            {statusFilter === "temporary" && (
+              <div className="text-xs text-yellow-600 text-center font-bold mt-1">
+                Filtered
+              </div>
+            )}
           </div>
-          <div className="bg-white rounded-xl shadow-md p-5 border-t-4 border-blue-500 transition-transform hover:-translate-y-1">
+          <div
+            className={`bg-white rounded-xl shadow-md p-5 border-t-4 border-blue-500 transition-transform hover:-translate-y-1 cursor-pointer ${statusFilter === "contact" ? "ring-2 ring-blue-400" : ""}`}
+            onClick={() =>
+              setStatusFilter(statusFilter === "contact" ? "all" : "contact")
+            }
+          >
             <div className="text-4xl font-bold text-gray-800 text-center mb-1">
               {summary.blue}
             </div>
             <div className="text-gray-500 text-sm text-center font-medium">
               Org. Contacted
             </div>
+            {statusFilter === "contact" && (
+              <div className="text-xs text-blue-600 text-center font-bold mt-1">
+                Filtered
+              </div>
+            )}
           </div>
-          <div className="bg-white rounded-xl shadow-md p-5 border-t-4 border-red-500 transition-transform hover:-translate-y-1">
+          <div
+            className={`bg-white rounded-xl shadow-md p-5 border-t-4 border-red-500 transition-transform hover:-translate-y-1 cursor-pointer ${statusFilter === "none" ? "ring-2 ring-red-400" : ""}`}
+            onClick={() =>
+              setStatusFilter(statusFilter === "none" ? "all" : "none")
+            }
+          >
             <div className="text-4xl font-bold text-gray-800 text-center mb-1">
               {summary.red}
             </div>
             <div className="text-gray-500 text-sm text-center font-medium">
               Urgent Help Needed
             </div>
+            {statusFilter === "none" && (
+              <div className="text-xs text-red-600 text-center font-bold mt-1">
+                Filtered
+              </div>
+            )}
           </div>
+        </div>
+
+        {/* Filter Panel */}
+        <div className="bg-white rounded-2xl shadow-lg p-6 mb-8 max-w-6xl mx-auto">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div className="flex-1">
+              <div className="flex items-center mb-3">
+                <Clock className="h-5 w-5 text-orange-500 mr-2" />
+                <h3 className="font-bold text-gray-800">Time Period</h3>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { key: "all", label: "All Time" },
+                  { key: "recent", label: "Most Recent" },
+                  { key: "today", label: "Today" },
+                  { key: "week", label: "Last 7 Days" },
+                  { key: "month", label: "Last 30 Days" },
+                ].map(({ key, label }) => (
+                  <button
+                    key={key}
+                    onClick={() => setTimeFilter(key)}
+                    className={`px-4 py-2 rounded-lg font-medium transition-all border-none cursor-pointer ${
+                      timeFilter === key
+                        ? "bg-orange-500 text-white shadow-md"
+                        : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <div className="text-gray-600">
+                <span className="font-bold text-gray-800">
+                  {filteredReports.length}
+                </span>{" "}
+                of {reports.length} reports
+              </div>
+              {(timeFilter !== "all" || statusFilter !== "all") && (
+                <button
+                  onClick={() => {
+                    setTimeFilter("all");
+                    setStatusFilter("all");
+                  }}
+                  className="px-4 py-2 bg-red-100 text-red-600 rounded-lg font-medium hover:bg-red-200 transition-colors flex items-center gap-2 border-none cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                  Clear Filters
+                </button>
+              )}
+            </div>
+          </div>
+
+          {(timeFilter !== "all" || statusFilter !== "all") && (
+            <div className="mt-4 flex flex-wrap gap-2 items-center">
+              <span className="text-sm text-gray-500">Active Filters:</span>
+              {timeFilter !== "all" && (
+                <span className="px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-sm font-medium">
+                  {timeFilter === "recent"
+                    ? "Most Recent"
+                    : timeFilter === "today"
+                      ? "Today"
+                      : timeFilter === "week"
+                        ? "Last 7 Days"
+                        : "Last 30 Days"}
+                </span>
+              )}
+              {statusFilter !== "all" && (
+                <span
+                  className={`px-3 py-1 rounded-full text-sm font-medium ${
+                    statusFilter === "adopt"
+                      ? "bg-green-100 text-green-700"
+                      : statusFilter === "temporary"
+                        ? "bg-yellow-100 text-yellow-700"
+                        : statusFilter === "contact"
+                          ? "bg-blue-100 text-blue-700"
+                          : "bg-red-100 text-red-700"
+                  }`}
+                >
+                  {statusFilter === "adopt"
+                    ? "Permanently Adopted"
+                    : statusFilter === "temporary"
+                      ? "Temporarily Adopted"
+                      : statusFilter === "contact"
+                        ? "Org. Contacted"
+                        : "Urgent Help Needed"}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Progress Steps */}
@@ -576,7 +749,7 @@ export default function ReportingPage() {
                 </div>
 
                 {/* REAL GOOGLE MAP */}
-                <div className="w-full h-[500px] rounded-xl overflow-hidden border-2 border-gray-200">
+                <div className="w-full h-125 rounded-xl overflow-hidden border-2 border-gray-200">
                   {isLoaded ? (
                     <GoogleMap
                       mapContainerStyle={mapContainerStyle}
@@ -598,7 +771,7 @@ export default function ReportingPage() {
                       }}
                     >
                       {/* Show previously reported dogs */}
-                      {reports.map((report) => (
+                      {filteredReports.map((report) => (
                         <Marker
                           key={report._id}
                           position={{
@@ -620,7 +793,7 @@ export default function ReportingPage() {
                                 lng: report.location.lng,
                               }}
                             >
-                              <div className="p-1 max-w-[200px]">
+                              <div className="p-1 max-w-50">
                                 <p className="font-bold text-sm mb-1">
                                   {report.location.address}
                                 </p>
@@ -692,7 +865,7 @@ export default function ReportingPage() {
 
                 <div className="mt-6 p-4 bg-amber-50 border-l-4 border-amber-500 rounded-lg">
                   <div className="flex items-start">
-                    <Info className="h-5 w-5 text-amber-600 mr-2 flex-shrink-0 mt-0.5" />
+                    <Info className="h-5 w-5 text-amber-600 mr-2 shrink-0 mt-0.5" />
                     <p className="text-sm text-amber-800">
                       Search above, use your live location, or click anywhere on
                       the map to drop a pin for the report.
@@ -1025,7 +1198,7 @@ export default function ReportingPage() {
                 (step === "map" && !selectedLocation) ||
                 (step === "action" && !currentAction)
                   ? "bg-gray-200 text-gray-400"
-                  : "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg hover:shadow-xl hover:from-orange-600 hover:to-amber-600"
+                  : "bg-linear-to-r from-orange-500 to-amber-500 text-white shadow-lg hover:shadow-xl hover:from-orange-600 hover:to-amber-600"
               }`}
             >
               <span>
