@@ -1,14 +1,8 @@
 """
 StrayGare — Dog Skin Disease Detection Microservice
 ====================================================
-Runs on  : http://localhost:5002
+Runs on  : http://0.0.0.0:7860 (Hugging Face Spaces)
 Called by: Express backend at /api/disease-detection/analyze
-
-Start:
-    cd ml_service
-    venv\\Scripts\\activate        (Windows)
-    source venv/bin/activate      (Mac/Linux)
-    python app.py
 
 NOTE: This is a MOCK version for frontend testing.
 To use the real ML model, install TensorFlow 2.15+ with Python 3.11 or earlier.
@@ -82,6 +76,17 @@ DISEASE_SAMPLES = [
     }
 ]
 
+# ─── New Root Route to fix the 404 Error ───────────────────────────────────
+@app.route("/", methods=["GET"])
+def home():
+    """Returns a simple health check message when viewing the Hugging Face Space."""
+    return jsonify({
+        "status": "online",
+        "service": "StrayCare ML Disease Detection API",
+        "message": "Send a POST request with an image file to /predict to use this service.",
+        "endpoints": ["/health", "/predict"]
+    })
+
 
 @app.route("/health", methods=["GET"])
 def health():
@@ -117,12 +122,6 @@ def predict():
 
 # ── Entry point ────────────────────────────────────────────────────────────
 if __name__ == "__main__":
-    print("[INFO⚠️ ] Running in MOCK MODE for testing", flush=True)
-    print("[INFO] This version returns sample predictions.", flush=True)
-    print("[INFO] Starting Flask server on http://0.0.0.0:5002", flush=True)
-    print("[INFO] To use real predictions, install: pip install tensorflow==2.15.0 on Python 3.11", flush=True)
-    try:
-        app.run(host="0.0.0.0", port=5002, debug=False)
-    except Exception as e:
-        print(f"[ERROR] Failed to start Flask server: {e}", flush=True)
-        exit(1)
+    port = int(os.environ.get("PORT", 7860))
+    print("[INFO] Starting Flask server...", flush=True)
+    app.run(host="0.0.0.0", port=port, debug=False)
