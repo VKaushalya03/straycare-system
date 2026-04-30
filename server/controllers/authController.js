@@ -39,15 +39,15 @@ const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 // ─── JWT TOKEN GENERATION HELPER ─────────────────────────────────────────────
 /**
  * Generates a signed JWT token for authenticated sessions
- * 
+ *
  * @param {String} userId - MongoDB user ID
  * @param {String} role - User role ('individual' or 'organization')
  * @returns {String} Signed JWT token valid for 7 days
- * 
+ *
  * Token Payload:
  * - id: User's MongoDB ID
  * - role: User's role for authorization checks
- * 
+ *
  * Expiration: 7 days (can be customized)
  */
 const generateToken = (userId, role) => {
@@ -60,10 +60,9 @@ const generateToken = (userId, role) => {
   );
 };
 
-
-// 
+//
 // FUNCTION 1: register
-// 
+//
 /**
  * Creates a new user account (individual or organization)
  
@@ -101,7 +100,6 @@ const generateToken = (userId, role) => {
 // --- 1. REGISTRATION ---
 exports.register = async (req, res) => {
   try {
-    // Extract registration data from request body
     const {
       role,
       email,
@@ -111,18 +109,31 @@ exports.register = async (req, res) => {
       location,
       servicesOffered,
       contactDetails,
+      adminCode, // <-- Extract the new adminCode
     } = req.body;
 
-    // VALIDATION: Check basic required fields (all roles)
     if (!email || !password || !role) {
       return res
         .status(400)
         .json({ message: "Please complete all required fields." });
     }
 
-    // VALIDATION: Check role-specific required fields
-    if (role === "organization") {
-      // Organizations need more information
+    // --- ADMIN VALIDATION ---
+    if (role === "admin") {
+      if (!adminCode) {
+        return res
+          .status(400)
+          .json({ message: "Admin registration code is required." });
+      }
+      // Check against your .env file
+      if (adminCode !== process.env.ADMIN_REGISTRATION_CODE) {
+        return res
+          .status(403)
+          .json({ message: "Invalid admin registration code." });
+      }
+    }
+    // --- ORGANIZATION VALIDATION ---
+    else if (role === "organization") {
       if (
         !organizationName ||
         !location ||
@@ -133,8 +144,9 @@ exports.register = async (req, res) => {
           .status(400)
           .json({ message: "Please provide complete organization details." });
       }
-    } else if (role === "individual") {
-      // Individuals need at least a name
+    }
+    // --- INDIVIDUAL VALIDATION ---
+    else if (role === "individual") {
       if (!name) {
         return res
           .status(400)
@@ -142,7 +154,7 @@ exports.register = async (req, res) => {
       }
     }
 
-    // VALIDATION: Check for duplicate email (across all users)
+    // Check for duplicate email
     const existingEmail = await User.findOne({ email });
     if (existingEmail) {
       return res
@@ -150,7 +162,7 @@ exports.register = async (req, res) => {
         .json({ message: "An account with this email already exists." });
     }
 
-    // VALIDATION: Check for duplicate organization name
+    // Check for duplicate organization name
     if (role === "organization") {
       const existingOrg = await User.findOne({ organizationName });
       if (existingOrg) {
@@ -160,29 +172,24 @@ exports.register = async (req, res) => {
       }
     }
 
-    // Hash password using bcryptjs (10 rounds of salting)
-    // This ensures even if DB is compromised, passwords are not readable
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create new user document with role-specific fields
+    // Create new user document
     const newUser = new User({
       role,
       email,
       password: hashedPassword,
-      // Use spread operator to include different fields based on role
-      ...(role === "individual"
-        ? { name } // Individuals have a name field
-        : { organizationName, location, servicesOffered, contactDetails }), // Orgs have these fields
+      ...(role === "individual" ? { name } : {}),
+      ...(role === "admin" ? { name: "Admin User" } : {}), // Default name for admins
+      ...(role === "organization"
+        ? { organizationName, location, servicesOffered, contactDetails }
+        : {}),
     });
 
-    // Save new user to database
     await newUser.save();
 
-    // AUTO-LOGIN: Generate JWT token immediately after registration
-    // This provides seamless user experience
     const token = generateToken(newUser._id, newUser.role);
 
-    // Return success response with token and user information
     res.status(201).json({
       message: "Registration successful",
       token,
@@ -190,7 +197,7 @@ exports.register = async (req, res) => {
         id: newUser._id,
         email: newUser.email,
         role: newUser.role,
-        name: newUser.name || newUser.organizationName, // Use appropriate name field
+        name: newUser.name || newUser.organizationName || "Admin",
       },
     });
   } catch (error) {
@@ -199,8 +206,7 @@ exports.register = async (req, res) => {
   }
 };
 
-
-// 
+//
 // FUNCTION 2: login
 
 /**
@@ -240,7 +246,7 @@ exports.login = async (req, res) => {
 
     // Find user by email address
     const user = await User.findOne({ email });
-    
+
     // Check if user exists
     if (!user) {
       return res.status(404).json({ message: "Account does not exist." });
@@ -249,7 +255,7 @@ exports.login = async (req, res) => {
     // Compare provided password with stored hashed password
     // bcryptjs.compare() automatically handles salt extraction and comparison
     const isMatch = await bcrypt.compare(password, user.password);
-    
+
     // If passwords don't match, password is incorrect
     if (!isMatch) {
       return res.status(400).json({ message: "Invalid email or password." });
@@ -257,7 +263,7 @@ exports.login = async (req, res) => {
 
     // Generate JWT token for this session
     const token = generateToken(user._id, user.role);
-    
+
     // Return success response with token and user info
     res.status(200).json({
       message: "Login successful",
@@ -275,20 +281,18 @@ exports.login = async (req, res) => {
   }
 };
 
-
-
 // FUNCTION 3: googleSignIn
 
 /**
  * Authenticates users via Google OAuth (social login)
- * 
+ *
  * Purpose: Provide seamless sign-in using Google accounts
- * 
+ *
  * Features:
  * - Existing Google users are automatically logged in
  * - New Google users are automatically registered as "individual"
  * - Users who have Google account but no StrayCare account are auto-registered
- * 
+ *
  * Process:
  * 1. Extract Google auth data (email, name, googleId)
  * 2. Check if user already exists in system
@@ -298,12 +302,12 @@ exports.login = async (req, res) => {
  *    - Save to database
  * 4. Generate JWT token for this session
  * 5. Return token and user information
- * 
+ *
  * Auto-Registration Benefits:
  *  Reduces friction for new users
  * No password management needed for Google users
  *  Seamless signup and login experience
- * 
+ *
  * @route POST /api/auth/google-signin
  * @public No authentication required
  * @body {String} email - Google account email
@@ -340,14 +344,14 @@ exports.googleSignIn = async (req, res) => {
         password: randomPassword,
         // Other fields use defaults from schema
       });
-      
+
       // Save to database
       await user.save();
     }
 
     // Generate JWT token for authentication session
     const jwtToken = generateToken(user._id, user.role);
-    
+
     // Return success response with token and user info
     res.status(200).json({
       message: "Google Login successful",
@@ -365,15 +369,13 @@ exports.googleSignIn = async (req, res) => {
   }
 };
 
-
-
 // FUNCTION 4: forgotPassword
 
 /**
  * Initiates password reset process for forgotten passwords
- * 
+ *
  * Purpose: Allow users to reset forgotten passwords via email
- * 
+ *
  * Current Status: MOCK IMPLEMENTATION
  * This is a placeholder that returns success for frontend testing.
  * In a full implementation, this should:
@@ -382,19 +384,19 @@ exports.googleSignIn = async (req, res) => {
  * 3. Store reset token in database with expiration
  * 4. Validate token when user clicks link
  * 5. Allow password update after token verification
- * 
+ *
  * Security Note:
  * - Reset tokens should expire after 15-30 minutes
  * - Tokens should be single-use only
  * - Links should be sent to verified email address
  * - Never confirm if email exists/doesn't exist
- * 
+ *
  * @route POST /api/auth/forgot-password
  * @public No authentication required
  * @body {String} email - User's email address
  * @response {Object} Success message (always success for security)
  * @error 500 Server error
- * 
+ *
  * TODO: Implement full password reset flow with email validation
  */
 
@@ -403,14 +405,18 @@ exports.forgotPassword = async (req, res) => {
   try {
     // Extract email from request body
     const { email } = req.body;
-    
+
     // Check if user with this email exists
     const user = await User.findOne({ email });
 
     // If user doesn't exist, we still return success
     // This prevents email enumeration attacks
     if (!user) {
-      return res.status(200).json({ message: "If that email exists, a password reset link has been sent." });
+      return res
+        .status(200)
+        .json({
+          message: "If that email exists, a password reset link has been sent.",
+        });
     }
 
     // TODO: IMPLEMENTATION NEEDED

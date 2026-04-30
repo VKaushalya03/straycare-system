@@ -10,34 +10,42 @@ import ReportingPage from "./components/ReportingPage";
 import AdoptionPage from "./components/AdoptionPage";
 import InformationCentre from "./components/InformationCentre";
 import { DiseaseDetectionPage } from "./components/DiseasePrediction";
+import { AdminDashboard } from "./components/AdminDashboard"; // <-- IMPORTANT: Import the new Admin Dashboard
 
 export default function App() {
-  // 1. Check if the user is already logged in when they open the app
   const [user, setUser] = useState(() => {
     const loggedInUser = localStorage.getItem("user");
     return loggedInUser ? JSON.parse(loggedInUser) : null;
   });
 
-  // 2. When they successfully log in via AuthPage
   const handleLoginSuccess = (userData) => {
     setUser(userData);
   };
 
-  // 3. When they click "Logout" in the Navigation bar
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     setUser(null);
   };
 
+  // FIX: Safely check for "admin" regardless of if it's stored as "Admin" or "admin"
+  const isAdmin =
+    user &&
+    ((user.role && user.role.toLowerCase() === "admin") ||
+      (user.user &&
+        user.user.role &&
+        user.user.role.toLowerCase() === "admin"));
+
+  // Safely grab the role to pass to Navigation
+  const currentRole = (user?.role || user?.user?.role)?.toLowerCase() || "user";
+
   return (
     <BrowserRouter>
       {/* Navigation Bar */}
       <Navigation
         isAuthenticated={!!user}
-        // Safely extract email regardless of how the backend structures the user object
         userEmail={user?.email || user?.user?.email}
-        accountType={user?.role || user?.user?.role}
+        accountType={currentRole} // Passed safely in lowercase
         onLogout={handleLogout}
       />
 
@@ -47,7 +55,12 @@ export default function App() {
           path="/"
           element={
             user ? (
-              <Navigate to="/dashboard" />
+              // If they are an admin, redirect home clicks to /admin, else /dashboard
+              isAdmin ? (
+                <Navigate to="/admin" />
+              ) : (
+                <Navigate to="/dashboard" />
+              )
             ) : (
               <WelcomeLandingPage
                 onGetStarted={() => (window.location.href = "/auth")}
@@ -61,17 +74,48 @@ export default function App() {
           path="/auth"
           element={
             user ? (
-              <Navigate to="/dashboard" />
+              isAdmin ? (
+                <Navigate to="/admin" />
+              ) : (
+                <Navigate to="/dashboard" />
+              )
             ) : (
               <AuthPage onLogin={handleLoginSuccess} />
             )
           }
         />
 
-        {/* Dashboard Page: Protected! */}
+        {/* Admin Dashboard: Protected! Only Admins allowed */}
+        <Route
+          path="/admin"
+          element={
+            user ? (
+              isAdmin ? (
+                <AdminDashboard />
+              ) : (
+                <Navigate to="/dashboard" />
+              )
+            ) : (
+              <Navigate to="/auth" />
+            )
+          }
+        />
+
+        {/* Regular Dashboard Page: Protected! */}
         <Route
           path="/dashboard"
-          element={user ? <Dashboard /> : <Navigate to="/auth" />}
+          element={
+            user ? (
+              // If an admin tries to go to the regular dashboard, kick them to the admin dashboard
+              isAdmin ? (
+                <Navigate to="/admin" />
+              ) : (
+                <Dashboard />
+              )
+            ) : (
+              <Navigate to="/auth" />
+            )
+          }
         />
 
         {/* Reporting Page: Protected! */}
@@ -98,7 +142,7 @@ export default function App() {
           element={user ? <DiseaseDetectionPage /> : <Navigate to="/auth" />}
         />
 
-        {/* Catch-all: If they type a random URL, send them back to the start */}
+        {/* Catch-all */}
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </BrowserRouter>

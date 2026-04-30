@@ -71,10 +71,10 @@
 require("dotenv").config();
 
 // ─── DEPENDENCIES ───────────────────────────────────────────────────────────
-const express = require("express");           // Web framework
-const cors = require("cors");                  // Cross-Origin Resource Sharing
-const path = require("path");                  // Node.js path utilities
-const connectDB = require("./config/db");      // Custom MongoDB connection function
+const express = require("express"); // Web framework
+const cors = require("cors"); // Cross-Origin Resource Sharing
+const path = require("path"); // Node.js path utilities
+const connectDB = require("./config/db"); // Custom MongoDB connection function
 
 // ─── DATABASE CONNECTION ──────────────────────────────────────────────────
 /**
@@ -83,7 +83,7 @@ const connectDB = require("./config/db");      // Custom MongoDB connection func
  * - Sets up DNS configuration for SRV record resolution
  * - Establishes Mongoose connection to MongoDB cluster
  * - Initializes database for all subsequent operations
- * 
+ *
  * If connection fails, the process exits (see config/db.js for details)
  */
 connectDB();
@@ -105,7 +105,7 @@ const app = express();
  * CORS Middleware - Enable Cross-Origin Requests
  * Allows React frontend (running on different port/domain) to communicate with API
  * Without this, browser would block requests due to Same-Origin Policy
- * 
+ *
  * Default CORS config allows requests from all origins
  * (In production, you may want to restrict to specific frontend URL)
  */
@@ -115,9 +115,9 @@ app.use(cors());
  * JSON Parser Middleware
  * Automatically parses incoming request bodies with Content-Type: application/json
  * Transforms raw request stream into req.body JavaScript object
- * 
+ *
  * Without this middleware, req.body would be undefined for JSON requests
- * Example: POST /api/auth/register with {"email": "user@example.com"} 
+ * Example: POST /api/auth/register with {"email": "user@example.com"}
  *          becomes req.body = {email: "user@example.com"}
  */
 app.use(express.json());
@@ -126,7 +126,7 @@ app.use(express.json());
  * URL-Encoded Parser Middleware
  * Parses form data (application/x-www-form-urlencoded)
  * extended: true uses 'qs' library to handle complex nested objects
- * 
+ *
  * Critical for Multer integration - handles FormData from file uploads
  * When frontend uploads files:
  * 1. FormData includes text fields + files
@@ -138,16 +138,16 @@ app.use(express.urlencoded({ extended: true }));
 /**
  * Static File Serving Middleware
  * Makes /uploads directory publicly accessible via HTTP
- * 
+ *
  * Without this:
  * - Images/videos would stay hidden on server filesystem
  * - Frontend couldn't access uploaded files
- * 
+ *
  * With this:
  * - Image stored at: server/uploads/adopt-1234567890-fluffy.jpg
  * - Accessible at: http://server:5001/uploads/adopt-1234567890-fluffy.jpg
  * - Frontend can display with <img src="/uploads/adopt-1234567890-fluffy.jpg" />
- * 
+ *
  * Path Resolution:
  * - __dirname: Full path to server directory (/path/to/straycare-system/server)
  * - path.join(__dirname, "uploads"): Full path to uploads folder
@@ -159,7 +159,7 @@ app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 /**
  * Route mounting - Connect route handlers to API paths
  * Each route handler file exports a router with multiple endpoints
- * 
+ *
  * Request Flow Example:
  * 1. Frontend: POST /api/auth/login
  * 2. Server matches /api/auth prefix
@@ -219,19 +219,25 @@ app.use("/api/hub", require("./routes/hub"));
  */
 app.use("/api/disease-detection", require("./routes/Diseasedetectionroutes"));
 
+const adminRoutes = require("./routes/admin");
+app.use("/api/admin", adminRoutes);
+
+const publicRoutes = require("./routes/public");
+app.use("/api/public", publicRoutes);
+
 // ─── HEALTH CHECK ENDPOINT ────────────────────────────────────────────────
 /**
  * GET /
  * Basic health check endpoint
- * 
+ *
  * Purpose:
  * - Verify server is running and responding
  * - Used for deployment health checks
  * - Simple way to test API connectivity
- * 
+ *
  * Response: Plain text message "StrayCare API is running..."
  * Status: 200 OK
- * 
+ *
  * Note: No authentication required - this is a public endpoint
  */
 app.get("/", (req, res) => {
@@ -243,7 +249,7 @@ app.get("/", (req, res) => {
  * Extract server port from environment or use default
  * process.env.PORT: Value from .env file or environment
  * 5001: Default fallback port if PORT not specified
- * 
+ *
  * This allows flexibility:
  * - Development: Use default 5001
  * - Production: Set PORT=8080 in environment
@@ -253,16 +259,16 @@ const PORT = process.env.PORT || 5001;
 
 /**
  * Start listening for incoming HTTP requests
- * 
+ *
  * What happens here:
  * 1. Express server binds to PORT
  * 2. Server becomes available to accept requests
  * 3. Frontend can now send requests to http://server:5001/api/*
  * 4. Server logs message to console for verification
- * 
+ *
  * Log Output: "Server started on port 5001"
  * This confirms the server is ready to receive requests
- * 
+ *
  * To stop server: Press Ctrl+C in terminal
  */
 app.listen(PORT, () => console.log(`Server started on port ${PORT}`));

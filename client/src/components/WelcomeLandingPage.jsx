@@ -6,6 +6,7 @@
 
 // eslint-disable-next-line no-unused-vars
 import { motion } from "motion/react";
+import { useState, useEffect } from "react";
 import {
   Heart,
   PawPrint,
@@ -21,10 +22,10 @@ import {
 
 /**
  * WelcomeLandingPage Component
- * 
+ *
  * @param {Object} props - Component props
  * @param {Function} props.onGetStarted - Callback invoked when user clicks "Get Started"
- * 
+ *
  * RENDERS:
  * • Hero section with welcome message
  * • Platform benefits/statistics
@@ -33,8 +34,45 @@ import {
  * • Final call-to-action
  */
 export default function WelcomeLandingPage({ onGetStarted }) {
+  // 1. Setup State for Real Data
+  const [stats, setStats] = useState({
+    totalReported: 0,
+    totalRescued: 0,
+    rescuedThisMonth: 0,
+    happilyAdopted: 0,
+  });
+
+  // 2. Get current month dynamically (e.g., "April 2026")
+  const currentMonthYear = new Date().toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+
+  // 3. Fetch data on mount
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        // IMPORTANT: Ensure you create this public endpoint in your backend!
+        const response = await fetch("http://localhost:5001/api/public/stats");
+        if (response.ok) {
+          const data = await response.json();
+          setStats({
+            totalReported: data.totalReported || 0,
+            totalRescued: data.totalRescued || 0,
+            rescuedThisMonth: data.rescuedThisMonth || 0,
+            happilyAdopted: data.happilyAdopted || 0,
+          });
+        }
+      } catch (error) {
+        console.error("Failed to fetch public stats:", error);
+      }
+    };
+
+    fetchStats();
+  }, []);
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50">
+    <div className="min-h-screen bg-linear-to-br from-orange-50 via-amber-50 to-yellow-50">
       {/*
           
           ───────────────────────────────────────────────────────────────*/}
@@ -46,7 +84,7 @@ export default function WelcomeLandingPage({ onGetStarted }) {
             backgroundImage: `url('https://images.unsplash.com/photo-1596078858332-42e51b6824b2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxoYXBweSUyMGRvZyUyMGZhbWlseSUyMGhvbWUlMjBsb3ZlfGVufDF8fHx8MTc3MDEyNzIzOHww&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral')`,
           }}
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-orange-900/85 via-amber-900/75 to-orange-900/85"></div>
+          <div className="absolute inset-0 bg-linear-to-r from-orange-900/85 via-amber-900/75 to-orange-900/85"></div>
         </div>
 
         {/* Floating Elements - Animated Background Decorations */}
@@ -111,10 +149,10 @@ export default function WelcomeLandingPage({ onGetStarted }) {
             >
               Welcome to{" "}
               <span className="relative inline-block">
-                <span className="relative z-10 bg-gradient-to-r from-white via-orange-100 to-white bg-clip-text text-transparent drop-shadow-2xl">
+                <span className="relative z-10 bg-linear-to-r from-white via-orange-100 to-white bg-clip-text text-transparent drop-shadow-2xl">
                   Stay Care
                 </span>
-                <span className="absolute inset-0 blur-xl bg-gradient-to-r from-orange-300 to-amber-300 opacity-50"></span>
+                <span className="absolute inset-0 blur-xl bg-linear-to-r from-orange-300 to-amber-300 opacity-50"></span>
               </span>
             </motion.h1>
 
@@ -142,7 +180,7 @@ export default function WelcomeLandingPage({ onGetStarted }) {
             >
               <button
                 onClick={onGetStarted}
-                className="group inline-flex items-center space-x-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white px-8 py-4 rounded-full text-lg font-semibold shadow-2xl hover:shadow-orange-500/50 transition-all duration-300 transform hover:scale-105 border-none cursor-pointer"
+                className="group inline-flex items-center space-x-2 bg-linear-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white px-8 py-4 rounded-full text-lg font-semibold shadow-2xl hover:shadow-orange-500/50 transition-all duration-300 transform hover:scale-105 border-none cursor-pointer"
               >
                 <span>Get Started</span>
                 <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
@@ -194,10 +232,10 @@ export default function WelcomeLandingPage({ onGetStarted }) {
             viewport={{ once: true }}
             className="text-center mb-16"
           >
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-orange-500 to-amber-500 rounded-2xl mb-6 shadow-lg">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-linear-to-br from-orange-500 to-amber-500 rounded-2xl mb-6 shadow-lg">
               <TrendingUp className="h-8 w-8 text-white" />
             </div>
-            <h2 className="text-5xl font-bold mb-4 bg-gradient-to-r from-orange-600 to-amber-600 bg-clip-text text-transparent">
+            <h2 className="text-5xl font-bold mb-4 bg-linear-to-r from-orange-600 to-amber-600 bg-clip-text text-transparent">
               Our Impact Across Sri Lanka
             </h2>
             <p className="text-gray-600 text-xl max-w-2xl mx-auto">
@@ -213,13 +251,13 @@ export default function WelcomeLandingPage({ onGetStarted }) {
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1 }}
               viewport={{ once: true }}
-              className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl p-10 text-center shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2"
+              className="bg-linear-to-br from-green-50 to-emerald-50 rounded-2xl p-10 text-center shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2"
             >
-              <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full mb-6 shadow-lg">
+              <div className="inline-flex items-center justify-center w-20 h-20 bg-linear-to-br from-green-500 to-emerald-600 rounded-full mb-6 shadow-lg">
                 <MapPin className="h-10 w-10 text-white" />
               </div>
               <div className="text-6xl font-extrabold text-green-600 mb-3">
-                2,543+
+                {stats.totalReported.toLocaleString()}+
               </div>
               <div className="text-gray-800 text-xl font-bold mb-1">
                 Total Dogs Reported
@@ -232,13 +270,13 @@ export default function WelcomeLandingPage({ onGetStarted }) {
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
               viewport={{ once: true }}
-              className="bg-gradient-to-br from-orange-50 to-amber-50 rounded-2xl p-10 text-center shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2"
+              className="bg-linear-to-br from-orange-50 to-amber-50 rounded-2xl p-10 text-center shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2"
             >
-              <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-orange-500 to-orange-600 rounded-full mb-6 shadow-lg">
+              <div className="inline-flex items-center justify-center w-20 h-20 bg-linear-to-br from-orange-500 to-orange-600 rounded-full mb-6 shadow-lg">
                 <PawPrint className="h-10 w-10 text-white" />
               </div>
               <div className="text-6xl font-extrabold text-orange-600 mb-3">
-                1,247+
+                {stats.totalRescued.toLocaleString()}+
               </div>
               <div className="text-gray-800 text-xl font-bold mb-1">
                 Total Dogs Rescued
@@ -251,18 +289,20 @@ export default function WelcomeLandingPage({ onGetStarted }) {
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.3 }}
               viewport={{ once: true }}
-              className="bg-gradient-to-br from-amber-50 to-yellow-50 rounded-2xl p-10 text-center shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2"
+              className="bg-linear-to-br from-amber-50 to-yellow-50 rounded-2xl p-10 text-center shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2"
             >
-              <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-amber-500 to-yellow-600 rounded-full mb-6 shadow-lg">
+              <div className="inline-flex items-center justify-center w-20 h-20 bg-linear-to-br from-amber-500 to-yellow-600 rounded-full mb-6 shadow-lg">
                 <TrendingUp className="h-10 w-10 text-white" />
               </div>
               <div className="text-6xl font-extrabold text-amber-600 mb-3">
-                156
+                {stats.rescuedThisMonth.toLocaleString()}
               </div>
               <div className="text-gray-800 text-xl font-bold mb-1">
                 Dogs Rescued This Month
               </div>
-              <div className="text-gray-500 text-sm">March 2026</div>
+              <div className="text-gray-500 text-sm capitalize">
+                {currentMonthYear}
+              </div>
             </motion.div>
 
             <motion.div
@@ -270,13 +310,13 @@ export default function WelcomeLandingPage({ onGetStarted }) {
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.4 }}
               viewport={{ once: true }}
-              className="bg-gradient-to-br from-rose-50 to-pink-50 rounded-2xl p-10 text-center shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2"
+              className="bg-linear-to-br from-rose-50 to-pink-50 rounded-2xl p-10 text-center shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2"
             >
-              <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-rose-500 to-pink-600 rounded-full mb-6 shadow-lg">
+              <div className="inline-flex items-center justify-center w-20 h-20 bg-linear-to-br from-rose-500 to-pink-600 rounded-full mb-6 shadow-lg">
                 <Heart className="h-10 w-10 text-white" />
               </div>
               <div className="text-6xl font-extrabold text-rose-600 mb-3">
-                892+
+                {stats.happilyAdopted.toLocaleString()}+
               </div>
               <div className="text-gray-800 text-xl font-bold mb-1">
                 Happily Adopted Dogs
@@ -290,7 +330,7 @@ export default function WelcomeLandingPage({ onGetStarted }) {
       {/* About Section */}
       <div
         id="about"
-        className="py-20 px-4 bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50"
+        className="py-20 px-4 bg-linear-to-br from-orange-50 via-amber-50 to-yellow-50"
       >
         <div className="max-w-7xl mx-auto">
           <motion.div
@@ -300,10 +340,10 @@ export default function WelcomeLandingPage({ onGetStarted }) {
             viewport={{ once: true }}
             className="text-center mb-16"
           >
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-orange-500 to-amber-500 rounded-2xl mb-6 shadow-lg">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-linear-to-br from-orange-500 to-amber-500 rounded-2xl mb-6 shadow-lg">
               <Target className="h-8 w-8 text-white" />
             </div>
-            <h2 className="text-5xl font-bold mb-4 bg-gradient-to-r from-orange-600 to-amber-600 bg-clip-text text-transparent">
+            <h2 className="text-5xl font-bold mb-4 bg-linear-to-r from-orange-600 to-amber-600 bg-clip-text text-transparent">
               About Stay Care
             </h2>
             <p className="text-gray-600 text-xl max-w-2xl mx-auto">
@@ -357,7 +397,7 @@ export default function WelcomeLandingPage({ onGetStarted }) {
 
               <div className="space-y-4">
                 <div className="flex items-start space-x-3">
-                  <CheckCircle className="h-6 w-6 text-green-500 flex-shrink-0 mt-1" />
+                  <CheckCircle className="h-6 w-6 text-green-500 shrink-0 mt-1" />
                   <div>
                     <h4 className="font-semibold text-gray-800">
                       Community-Driven
@@ -368,7 +408,7 @@ export default function WelcomeLandingPage({ onGetStarted }) {
                   </div>
                 </div>
                 <div className="flex items-start space-x-3">
-                  <CheckCircle className="h-6 w-6 text-green-500 flex-shrink-0 mt-1" />
+                  <CheckCircle className="h-6 w-6 text-green-500 shrink-0 mt-1" />
                   <div>
                     <h4 className="font-semibold text-gray-800">
                       AI-Powered Detection
@@ -379,7 +419,7 @@ export default function WelcomeLandingPage({ onGetStarted }) {
                   </div>
                 </div>
                 <div className="flex items-start space-x-3">
-                  <CheckCircle className="h-6 w-6 text-green-500 flex-shrink-0 mt-1" />
+                  <CheckCircle className="h-6 w-6 text-green-500 shrink-0 mt-1" />
                   <div>
                     <h4 className="font-semibold text-gray-800">
                       Island-Wide Network
@@ -402,7 +442,7 @@ export default function WelcomeLandingPage({ onGetStarted }) {
               viewport={{ once: true }}
               className="bg-white rounded-2xl p-10 shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-1"
             >
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl mb-6 shadow-lg">
+              <div className="inline-flex items-center justify-center w-16 h-16 bg-linear-to-br from-orange-500 to-orange-600 rounded-xl mb-6 shadow-lg">
                 <Target className="h-8 w-8 text-white" />
               </div>
               <h4 className="text-3xl font-bold text-gray-800 mb-4">Vision</h4>
@@ -421,7 +461,7 @@ export default function WelcomeLandingPage({ onGetStarted }) {
               viewport={{ once: true }}
               className="bg-white rounded-2xl p-10 shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-1"
             >
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-amber-500 to-amber-600 rounded-xl mb-6 shadow-lg">
+              <div className="inline-flex items-center justify-center w-16 h-16 bg-linear-to-br from-amber-500 to-amber-600 rounded-xl mb-6 shadow-lg">
                 <Heart className="h-8 w-8 text-white" />
               </div>
               <h4 className="text-3xl font-bold text-gray-800 mb-4">Mission</h4>
@@ -438,7 +478,7 @@ export default function WelcomeLandingPage({ onGetStarted }) {
 
       {/* Final CTA */}
       <div className="relative py-20 px-4 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-orange-500 via-amber-500 to-orange-500">
+        <div className="absolute inset-0 bg-linear-to-r from-orange-500 via-amber-500 to-orange-500">
           <div
             className="absolute inset-0 opacity-10"
             style={{

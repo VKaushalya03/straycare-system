@@ -25,9 +25,10 @@ const userSchema = new mongoose.Schema(
      * - "individual": Single person
      * - "organization": Shelter, welfare organization, pet shop, or vet clinic
      */
+    // ─── AUTHENTICATION FIELDS (All Users) ─────────────────────────────────
     role: {
       type: String,
-      enum: ["individual", "organization"],
+      enum: ["individual", "organization", "admin"], // <-- Added "admin" here
       required: [true, "Role is required"],
     },
 
@@ -57,7 +58,6 @@ const userSchema = new mongoose.Schema(
       required: [true, "Password is required"],
     },
 
-    
     rewardPoints: {
       type: Number,
       default: 0,

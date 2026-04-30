@@ -1,14 +1,3 @@
-/**
- * ═════════════════════════════════════════════════════════════════════════════
- * NAVIGATION COMPONENT (Navigation.jsx)
- * ═════════════════════════════════════════════════════════════════════════════
- * 
- * PURPOSE:
- * Top navigation bar that displays throughout the application.
- * Shows authenticated user info and navigation links based on account type.
- 
- */
-
 import { Link, useLocation } from "react-router-dom";
 import {
   Heart,
@@ -20,19 +9,11 @@ import {
   User,
   PawPrint,
   ClipboardList,
+  Shield, // Added for Admin icon
 } from "lucide-react";
 import { useState } from "react";
-// Import the UserProfile component
 import { UserProfile } from "./Userprofile";
 
-/**
- * Navigation Component
- * 
- * @param {boolean} isAuthenticated - Whether user is logged in
- * @param {string} userEmail - Current user's email address
- * @param {Function} onLogout - Callback when user clicks logout
- * @param {string} accountType - User account type: "individual" or "organization"
- */
 export default function Navigation({
   isAuthenticated,
   userEmail,
@@ -58,9 +39,16 @@ export default function Navigation({
     { path: "/information", label: "Info Centre", icon: BookOpen },
   ];
 
-  const navItems = accountType === "organization" ? orgNavItems : userNavItems;
+  // Admin only needs to see their dashboard
+  const adminNavItems = [
+    { path: "/admin", label: "Admin Panel", icon: Shield },
+  ];
 
-  // Extract the email prefix
+  // Select the correct nav items based on role
+  let navItems = userNavItems;
+  if (accountType === "organization") navItems = orgNavItems;
+  if (accountType === "admin") navItems = adminNavItems;
+
   const displayEmail = userEmail ? userEmail.split("@")[0] : null;
 
   return (
@@ -106,9 +94,12 @@ export default function Navigation({
                       className="flex items-center space-x-2 hover:bg-orange-50 rounded-lg px-2 sm:px-3 py-2 transition-colors cursor-pointer border-none bg-transparent"
                     >
                       <div className="bg-orange-100 rounded-full p-1.5 sm:p-2">
-                        <User className="h-5 w-5 text-orange-700" />
+                        {accountType === "admin" ? (
+                          <Shield className="h-5 w-5 text-orange-700" />
+                        ) : (
+                          <User className="h-5 w-5 text-orange-700" />
+                        )}
                       </div>
-                      {/* Check if displayEmail exists, otherwise show a generic "My Profile" */}
                       <span className="text-sm font-semibold text-gray-700 hidden sm:inline truncate max-w-[120px]">
                         {displayEmail || "My Profile"}
                       </span>
