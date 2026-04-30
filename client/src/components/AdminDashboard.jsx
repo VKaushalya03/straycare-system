@@ -632,11 +632,6 @@ export function AdminDashboard() {
                       <tr key={report._id} className="hover:bg-gray-50">
                         {/* CLEANER DOG DETAILS DISPLAY */}
                         <td className="px-6 py-4">
-                          <p className="font-semibold text-gray-900 capitalize">
-                            {report.dogDetails?.breed === "Unknown"
-                              ? "Unknown Breed"
-                              : report.dogDetails?.breed || "Unknown Breed"}
-                          </p>
                           <p
                             className="text-xs text-gray-500 truncate max-w-62.5"
                             title={report.dogDetails?.description}
